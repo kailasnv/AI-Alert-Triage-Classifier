@@ -1,0 +1,22 @@
+#just some notes
+
+Classical ML: you have a table of numbers(features) and a known answer column(label — e.g. "attack" or "normal"). 
+You train an algorithm to learn the pattern between features and labels, then it predicts labels on new data.
+This is exactly what SOCs use for triages
+
+There will be no LLM, no API keys, no internet-based model. Just Python + scikit-learn running on my machine.
+
+#Real-world flow replicating:
+raw data -> clean/label it -> pick features -> split train&test ->  train model -> evaluate -> decide if it's good enough --> (in real life: deploy, monitor, retrain)
+
+#dataset i got from https://www.kaggle.com/datasets/hassan06/nslkdd
+
+---------
+actually if we take a single row it contains many feilds like
+[duration, bytes_send, prototype, etc .. ] -- these are describing a single network connection.
+
+so i need to predict is this a normal traffic or an attack. that it!!! . 
+so ineed to train the model with a dataset.
+
+
+
