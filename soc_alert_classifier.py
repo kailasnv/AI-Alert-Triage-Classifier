@@ -200,47 +200,48 @@ test_data = test_data.drop(columns=["flag"])  # we dont want this text column an
 
 
 # -------------- ------------
-# separate the features into X and answers into Y.
-#y is the anser column - we want to predict this column. 0 = normal, 1 = attack
-y = train_data["label_binary"]
+# Build X/y from the TRAINING file (use everything, no split this time)
+y_train = train_data["label_binary"]
+x_train = train_data.drop(columns=["label", "label_binary", "difficulty"])
 
-#X is everything else, except the columns that shouldnt be inputs:
-#"label"        -> text version, replaced by label_binary
-#"label_binary" -> this IS the answer, can't also be an input
-#"difficulty"    -> metatrain_data about the train_dataset, not a real network feature 
+# Build X/y from the real TEST file the same way
+y_test = test_data["label_binary"]
+x_test = test_data.drop(columns=["label", "label_binary", "difficulty"])
 
-x = train_data.drop(columns=["label", "label_binary", "difficulty"])
+print("Before alignment:")
+print("x_train columns:", x_train.shape[1])
+print("x_test columns:", x_test.shape[1])
 
-print("X shape: ", x.shape)  # shows rows x columns
-print("Y shape: ", y.shape)  # shows rows x columns
+# Force x_test to have EXACTLY the same columns as x_train, in the same order.
+# Any column x_train has that x_test is missing gets filled with 0.
+# Any column x_test has that x_train never saw gets dropped entirely
+# (the model was never trained on it, so it can't use it anyway).
+x_test = x_test.reindex(columns=x_train.columns, fill_value=0)
+
+print("After alignment:")
+print("x_test columns:", x_test.shape[1])
 
 
-# Hold back 20% of the train_data to test on later - the model never sees this during training
-x_train, x_test, y_train, y_test = train_test_split(
-    x, y, test_size=0.2, random_state=42
-)
+# ---------------- TRAIN THE MODEL ----------------
+# Create an empty forest, not trained yet
+model = RandomForestClassifier(n_estimators=100, random_state=42)
 
-print(x_train.shape)
-print(x_test.shape)
-
-#create a model, an empty forest. not trained yet.
-model =RandomForestClassifier(n_estimators=100, random_state=42)
-
-# Train it - this is where the model looks at X_train and y_train together
-# and figures out which yes/no questions best separate normal from attack
+# Train it - looks at x_train and y_train together, figures out
+# which yes/no questions best separate normal vs attack
 model.fit(x_train, y_train)
-
 print("Training done")
 
-# Ask the trained model to predict on the test set (it hasn't seen these rows)
+
+# ---------------- PREDICT ON THE REAL TEST FILE ----------------
+# Ask the trained model to predict on test data it has never seen
 y_predictions = model.predict(x_test)
 
 print(y_predictions[:20])   # first 20 predictions, just to look at
 print(y_test[:20].values)   # first 20 real answers, to eyeball compare
 
 
-
-# Compare ALL 25,195 predictions against the real answers at once
+# ---------------- EVALUATE ----------------
+# Compare ALL predictions against the real answers at once
 matrix = confusion_matrix(y_test, y_predictions)
 print(matrix)
 
